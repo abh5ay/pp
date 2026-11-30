@@ -1,0 +1,68 @@
+PROGRAM 10: IMPLEMENT TASK PARALLELISM IN IMAGE PROCESSING APPLICATIONS USING OPENMP.
+
+OpenMP Task Parallelism
+
+Case Study: Image processing can benefit from task parallelism, where different tasks, such as blurring or sharpening, are applied to sections of an image simultaneously.
+
+
+Program:
+
+#include <stdio.h>
+#include <omp.h>
+
+#define NUM_TASKS 4
+
+void blur() {
+    printf("Blurring the image...\n");
+    // Simulate image blurring
+}
+
+void sharpen() {
+    printf("Sharpening the image...\n");
+    // Simulate image sharpening
+}
+
+void contrast() {
+    printf("Adjusting contrast...\n");
+    // Simulate contrast adjustment
+}
+
+void resize() {
+    printf("Resizing the image...\n");
+    // Simulate resizing
+}
+
+int main() {
+    // Step 1: Parallelize image processing tasks
+    #pragma omp parallel
+    {
+        #pragma omp single
+        {
+            #pragma omp task
+            blur();
+
+            #pragma omp task
+            sharpen();
+
+            #pragma omp task
+            contrast();
+
+            #pragma omp task
+            resize();
+        }
+    }
+
+    return 0;
+}
+
+
+OUTPUT:
+
+
+Step-by-Step Explanation:
+
+1. Task Functions: Each function simulates a different image processing task.
+
+2. Task Parallelism with OpenMP: The `#pragma omp task` directive creates independent tasks that can be executed concurrently by available threads.
+
+3. Real-life Use Case: This program simulates how different image processing tasks can be executed simultaneously in an image editing application, leading to faster results.
