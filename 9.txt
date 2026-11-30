@@ -1,0 +1,46 @@
+PROGRAM 9: IMPLEMENT PARALLEL ARRAY SUMMATION USING OPENMP FOR PERFORMANCE OPTIMIZATION.
+
+OpenMP Parallel Loop
+
+Case Study: Parallelizing loops can significantly speed up tasks like scientific simulations, where each iteration can be computed independently.
+
+
+Program:
+
+#include <stdio.h>
+#include <omp.h>
+
+#define SIZE 1000000
+
+int array[SIZE]; // Large array to be filled
+
+int main() {
+    // Step 1: Initialize array with random numbers
+    for (int i = 0; i < SIZE; i++) {
+        array[i] = rand() % 100;
+    }
+
+    int sum = 0;
+
+    // Step 2: Parallelize the loop using OpenMP
+    #pragma omp parallel for reduction(+:sum)
+    for (int i = 0; i < SIZE; i++) {
+        sum += array[i]; // Calculate sum
+    }
+
+    printf("Total Sum: %d\n", sum);
+
+    return 0;
+}
+
+
+OUTPUT:
+
+
+Step-by-Step Explanation:
+
+1. Array Initialization: A large array of random integers is initialized.
+
+2. Parallel Loop with OpenMP: The `#pragma omp parallel for` directive instructs OpenMP to parallelize the loop, with a reduction operation to compute the total sum concurrently.
+
+3. Real-life Use Case: This can be used in data analysis applications where large datasets need to be processed quickly, such as statistical computations or image analysis.
