@@ -1,0 +1,81 @@
+PROGRAM 11: IMPLEMENT TIMEOUT MECHANISMS TO HANDLE DEADLOCKS EFFECTIVELY.
+
+Handling Deadlocks with Timeouts
+
+Case Study: Database systems often face deadlocks when multiple transactions lock resources. Implementing timeouts can help resolve these situations.
+
+
+Program:
+
+#include <stdio.h>
+#include <pthread.h>
+#include <unistd.h>
+
+#define NUM_THREADS 2
+
+pthread_mutex_t lock1;
+pthread_mutex_t lock2;
+
+// Step 1: Function for threads to simulate resource locking
+void* thread_function(void* arg) {
+    int thread_id = *(int*)arg;
+
+    if (thread_id == 0) {
+        pthread_mutex_lock(&lock1); // Lock resource 1
+        sleep(1); // Simulate some work
+
+        printf("Thread 0: Waiting for lock 2...\n");
+
+        if (pthread_mutex_trylock(&lock2) != 0) { // Try to lock resource 2
+            printf("Thread 0: Failed to acquire lock 2, releasing lock 1.\n");
+            pthread_mutex_unlock(&lock1);
+        }
+    } else {
+        pthread_mutex_lock(&lock2); // Lock resource 2
+        sleep(1); // Simulate some work
+
+        printf("Thread 1: Waiting for lock 1...\n");
+
+        if (pthread_mutex_trylock(&lock1) != 0) { // Try to lock resource 1
+            printf("Thread 1: Failed to acquire lock 1, releasing lock 2.\n");
+            pthread_mutex_unlock(&lock2);
+        }
+    }
+
+    return NULL;
+}
+
+int main() {
+    pthread_t threads[NUM_THREADS];
+    int thread_ids[NUM_THREADS] = {0, 1};
+
+    pthread_mutex_init(&lock1, NULL);
+    pthread_mutex_init(&lock2, NULL);
+
+    // Step 2: Create threads to simulate resource locking
+    for (int i = 0; i < NUM_THREADS; i++) {
+        pthread_create(&threads[i], NULL, thread_function, (void*)&thread_ids[i]);
+    }
+
+    // Step 3: Join threads
+    for (int i = 0; i < NUM_THREADS; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
+    pthread_mutex_destroy(&lock1);
+    pthread_mutex_destroy(&lock2);
+
+    return 0;
+}
+
+
+OUTPUT:
+
+
+Step-by-Step Explanation:
+
+1. Multiple Locks: Two mutexes, `lock1` and `lock2`, are initialized to simulate resource locking.
+
+2. Try Locking: Each thread attempts to lock its designated mutex and then tries to acquire the other mutex without blocking.
+
+3. Real-life Use Case: This program simulates how a database transaction management system can prevent deadlocks by implementing timeout mechanisms and checking lock availability.
