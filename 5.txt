@@ -1,0 +1,178 @@
+PROGRAM 5: IMPLEMENT MULTI-THREADING TO SIMULATE CONCURRENT BANK TRANSACTIONS.
+
+Real-Life Scenario
+
+Program Overview:
+
+The program implements multi-threading in C to perform a parallel search within an array. This can simulate concurrent operations in a bank, where different threads (representing multiple bank agents) search through account records for a specific value (a particular account number or transaction). The program is structured to create multiple threads to search different parts of the array concurrently for a target number (in this case, 50), which could represent, for example, a flagged account number.
+
+
+PROGRAM CODE:
+
+#include <stdio.h>
+#include <pthread.h>
+
+#define SIZE 100 // Array size
+
+int data[SIZE]; // Array to search through
+int found_index = -1; // Index of the found element
+pthread_mutex_t lock; // Mutex for synchronizing access to found_index
+
+// Step 1: Function to search for a number in a subarray
+void* search(void* arg) {
+    int start = *(int*)arg; // Start index for this thread's subarray
+
+    for (int i = start; i < start + SIZE / 4; i++) {
+        if (data[i] == 50) { // Look for the number 50
+            pthread_mutex_lock(&lock); // Lock mutex before updating shared variable
+            found_index = i; // Update found index
+            pthread_mutex_unlock(&lock); // Unlock mutex after updating
+            return NULL; // Exit once number is found
+        }
+    }
+
+    return NULL; // Exit if number is not found
+}
+
+int main() {
+    pthread_t threads[4]; // Array of thread identifiers
+    int thread_ids[4]; // Array for starting indices for each thread
+
+    // Step 2: Initialize data array with values from 1 to 100
+    for (int i = 0; i < SIZE; i++) {
+        data[i] = i + 1; // Fill array with numbers 1 to 100
+    }
+
+    pthread_mutex_init(&lock, NULL); // Initialize the mutex
+
+    // Step 3: Create 4 threads, each searching one-quarter of the array
+    for (int i = 0; i < 4; i++) {
+        thread_ids[i] = i * (SIZE / 4); // Assign starting index for each thread
+        pthread_create(&threads[i], NULL, search, (void*)&thread_ids[i]); // Create thread
+    }
+
+    // Step 4: Wait for all threads to complete their execution
+    for (int i = 0; i < 4; i++) {
+        pthread_join(threads[i], NULL); // Join threads to ensure all finish
+    }
+
+    // Step 5: Print the result after all threads finish execution
+    if (found_index != -1) {
+        printf("Number 50 found at index: %d\n", found_index); // Number found
+    } else {
+        printf("Number 50 not found.\n"); // Number not found
+    }
+
+    pthread_mutex_destroy(&lock); // Destroy the mutex
+
+    return 0;
+}
+
+
+Step-by-Step Explanation:
+
+Step 1: Array Initialization and Setup
+
+- `int data[SIZE]`: An array of 100 elements is created to represent the dataset (this could be bank records or transactions).
+
+- `int found_index = -1`: This variable will store the index where the number 50 is found. It is initialized to `-1` to indicate that no number has been found yet.
+
+- `pthread_mutex_t lock`: A mutex (mutual exclusion) lock is used to control access to the shared `found_index` variable, ensuring no two threads update it at the same time.
+
+
+Step 2: Populating the Array
+
+for (int i = 0; i < SIZE; i++) {
+    data[i] = i + 1; // Filling the array with numbers 1 to 100
+}
+
+- The `data` array is filled with integers from 1 to 100, simulating a large dataset such as account numbers or transactions.
+
+
+Step 3: Creating Threads to Search Subarrays
+
+for (int i = 0; i < 4; i++) {
+    thread_ids[i] = i * (SIZE / 4); // Set start index for each thread
+    pthread_create(&threads[i], NULL, search, (void*)&thread_ids[i]); // Create thread
+}
+
+- Multi-threading is initiated: Four threads are created using `pthread_create`. Each thread is assigned to search one-quarter of the array (`SIZE / 4`), dividing the work equally among four threads.
+
+- `thread_ids[i]`: This stores the starting index for each thread, which controls which part of the array the thread will search.
+
+  - Thread 1 searches from index `0 to 24`
+  - Thread 2 searches from index `25 to 49`
+  - Thread 3 searches from index `50 to 74`
+  - Thread 4 searches from index `75 to 99`
+
+
+Step 4: Thread Function to Perform Search
+
+void* search(void* arg) {
+    int start = *(int*)arg; // Start index for this thread
+
+    for (int i = start; i < start + SIZE / 4; i++) {
+        if (data[i] == 50) { // Look for the number 50
+            pthread_mutex_lock(&lock); // Lock mutex to protect shared variable
+            found_index = i; // Update the index if 50 is found
+            pthread_mutex_unlock(&lock); // Unlock mutex after updating
+            return NULL; // Exit the thread as the number is found
+        }
+    }
+
+    return NULL; // If not found, thread ends without changes
+}
+
+- Each thread executes the `search` function, starting from its assigned index.
+
+- Mutex Locking:
+  - When a thread finds the number 50, it locks the mutex using `pthread_mutex_lock(&lock)`, updates the shared variable `found_index`, and then unlocks the mutex using `pthread_mutex_unlock(&lock)`. This ensures that only one thread can update the `found_index` at a time, avoiding race conditions.
+
+
+Step 5: Joining Threads
+
+for (int i = 0; i < 4; i++) {
+    pthread_join(threads[i], NULL); // Ensure all threads complete before proceeding
+}
+
+- `pthread_join` is used to wait for all threads to finish their execution before proceeding. This ensures that the program does not end before all threads complete their search.
+
+
+Step 6: Result Output
+
+if (found_index != -1) {
+    printf("Number 50 found at index: %d\n", found_index);
+} else {
+    printf("Number 50 not found.\n");
+}
+
+- After all threads have finished execution, the program checks the value of `found_index`:
+
+  - If `found_index` is not `-1`, it means the number 50 was found, and the program prints the index.
+
+  - If no thread found the number 50, the program prints "Number 50 not found."
+
+
+Step 7: Destroying Mutex
+
+pthread_mutex_destroy(&lock); // Clean up mutex resources
+
+- Finally, the mutex is destroyed using `pthread_mutex_destroy(&lock)` to release resources allocated for synchronization.
+
+
+Scenario-based Use Case:
+
+This program models a bank scenario where multiple agents are concurrently searching through a large dataset (e.g., account records). In a real-world banking system, when searching for specific information (like a flagged account or transaction), utilizing multiple threads can greatly speed up the process by distributing the search across different parts of the database. The number 50 could represent a particular account that needs attention, and the multi-threaded approach enables concurrent search across different parts of the database.
+
+
+OUTPUT:
+
+If the array is initialized with values from 1 to 100, the number 50 will be located at index 49 (since array indices in C start from 0). Here's why:
+
+- The array `data` is filled with values from 1 to 100, so `data[0]` is 1, `data[1]` is 2, and so on.
+
+- The number 50 will be stored in `data[49]` because the 50th element (counting from 1) is at index 49.
+
+Thus, the output of the program will be:
+
+Number 50 found at index: 49
