@@ -1,0 +1,217 @@
+PROGRAM 4: IMPLEMENT CONCURRENT SORTING OF AN ARRAY USING THE MERGE SORT ALGORITHM.
+
+Real-Life Scenario: Organizing Books
+
+Imagine a library with a large collection of books that need to be sorted by title. Instead of one librarian sorting all the books alone, you have a team of librarians working together to speed up the process.
+
+1. Books as Array Elements: Each book represents an element in an array.
+
+2. Sorting: The goal is to sort the array of book titles alphabetically.
+
+3. Teamwork: Each librarian is responsible for sorting a portion of the books concurrently, and they will later combine their sorted sections to create a fully sorted array.
+
+The Merge Sort Algorithm
+
+Merge sort is a divide-and-conquer algorithm:
+
+- Divide: Split the array into two halves.
+- Conquer: Recursively sort both halves.
+- Combine: Merge the two sorted halves back together.
+
+Concurrent Merge Sort Implementation
+
+Here’s how you can implement concurrent merge sort using threads in C:
+
+
+CODE:
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+#define NUM_THREADS 4 // Number of threads to use
+#define SIZE 16 // Size of the array
+
+int array[SIZE] = {38, 27, 43, 3, 9, 82, 10, 29, 42, 2, 1, 8, 5, 6, 7, 4};
+int sorted[SIZE]; // Array to hold the sorted elements
+pthread_mutex_t mutex; // Mutex for synchronized access
+
+typedef struct {
+    int left;
+    int right;
+    int thread_id;
+} thread_data;
+
+// Merge function to combine two sorted halves
+void merge(int left, int mid, int right) {
+    int i, j, k;
+    int n1 = mid - left + 1;
+    int n2 = right - mid;
+
+    // Create temporary arrays
+    int* L = (int*)malloc(n1 * sizeof(int));
+    int* R = (int*)malloc(n2 * sizeof(int));
+
+    for (i = 0; i < n1; i++)
+        L[i] = array[left + i];
+    for (j = 0; j < n2; j++)
+        R[j] = array[mid + 1 + j];
+
+    // Merge the temporary arrays
+    i = 0; // Initial index of first sub-array
+    j = 0; // Initial index of second sub-array
+    k = left; // Initial index of merged sub-array
+
+    while (i < n1 && j < n2) {
+        if (L[i] <= R[j]) {
+            array[k] = L[i];
+            i++;
+        } else {
+            array[k] = R[j];
+            j++;
+        }
+        k++;
+    }
+
+    // Copy the remaining elements of L[]
+    while (i < n1) {
+        array[k] = L[i];
+        i++;
+        k++;
+    }
+
+    // Copy the remaining elements of R[]
+    while (j < n2) {
+        array[k] = R[j];
+        j++;
+        k++;
+    }
+
+    free(L);
+    free(R);
+}
+
+// Merge sort function
+void* merge_sort(void* arg) {
+    thread_data* data = (thread_data*)arg;
+    int left = data->left;
+    int right = data->right;
+
+    if (left < right) {
+        int mid = left + (right - left) / 2;
+
+        thread_data left_data = {left, mid, data->thread_id};
+        thread_data right_data = {mid + 1, right, data->thread_id};
+
+        // Create threads for left and right halves
+        pthread_t left_thread, right_thread;
+        pthread_create(&left_thread, NULL, merge_sort, (void*)&left_data);
+        pthread_create(&right_thread, NULL, merge_sort, (void*)&right_data);
+
+        pthread_join(left_thread, NULL);
+        pthread_join(right_thread, NULL);
+
+        // Merge the sorted halves
+        merge(left, mid, right);
+    }
+
+    return NULL;
+}
+
+int main() {
+    pthread_t threads[NUM_THREADS];
+    pthread_mutex_init(&mutex, NULL);
+
+    // Step 1: Create threads for sorting the entire array
+    thread_data initial_data = {0, SIZE - 1, 0};
+    pthread_create(&threads[0], NULL, merge_sort, (void*)&initial_data);
+
+    // Wait for the sorting thread to finish
+    pthread_join(threads[0], NULL);
+
+    // Print the sorted array
+    printf("Sorted Array:\n");
+
+    for (int i = 0; i < SIZE; i++) {
+        printf("%d ", array[i]);
+    }
+    printf("\n");
+
+    pthread_mutex_destroy(&mutex);
+    return 0;
+}
+
+
+Explanation of the Code
+
+1. Global Variables:
+   - `array[]`: The array to be sorted.
+   - `sorted[]`: An array for storing sorted elements.
+   - `pthread_mutex_t mutex`: A mutex for synchronized access (not strictly necessary here, but included for demonstration).
+
+2. Thread Data Structure:
+   - `thread_data` holds the range of the array that a thread will sort (left and right indices).
+
+3. Merge Function:
+   - Merges two sorted halves of the array back into a single sorted array.
+
+4. Merge Sort Function:
+   - If the left index is less than the right index, the array is split into two halves.
+   - Each half is processed by creating a new thread, which allows sorting to occur concurrently.
+   - The threads are joined to ensure that the main thread waits for both halves to finish sorting before merging.
+
+5. Main Function:
+   - Initializes the sorting process by creating the first thread for the entire array.
+   - Waits for the sorting thread to complete and prints the sorted array.
+
+
+Real-Life Scenario Recap
+
+In our library scenario:
+
+- Multiple Librarians: Each librarian (thread) works on sorting different sections of books (array segments) simultaneously.
+
+- Combining Results: After all librarians finish their tasks, they combine their sorted sections into a single, sorted collection.
+
+- Efficiency: This parallel approach significantly speeds up the sorting process compared to a single librarian handling all the books sequentially.
+
+
+Conclusion
+
+By using threads to perform merge sort concurrently, you take advantage of multi-core processors, allowing different parts of the array to be sorted at the same time. This method improves the efficiency of sorting large datasets, similar to how a team can complete a project more quickly than an individual.
+
+
+OUTPUT:
+
+The output of the concurrent merge sort program will be the sorted version of the original array.
+
+Given Array
+
+The initial array defined in the code is:
+
+int array[SIZE] = {38, 27, 43, 3, 9, 82, 10, 29, 42, 2, 1, 8, 5, 6, 7, 4};
+
+Expected Output
+
+After the merge sort algorithm completes, the program will print the sorted array. Given the initial array, the output will look like this:
+
+Sorted Array:
+1 2 3 4 5 6 7 8 9 10 27 29 38 42 43 82
+
+Explanation of the Output
+
+- Sorting Process: The merge sort algorithm splits the array into smaller subarrays, sorts those, and then merges them back together in sorted order.
+
+- Concurrent Execution: Although the threads handle different parts of the array concurrently, the merging process ensures that the final output is a single, sorted array.
+
+
+Running the Program
+
+When you compile and run the program, it will execute the sorting process, and you should see the above output printed to your console, confirming that the array has been sorted correctly.
+
+
+Summary
+
+- The initial array is disordered.
+- After executing the concurrent merge sort, the array is printed in ascending order.
+- This demonstrates the effectiveness of using threads to perform sorting in parallel, making the overall process faster and more efficient.
